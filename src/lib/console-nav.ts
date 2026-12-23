@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  BookOpenText,
   Bot,
   Briefcase,
   Eye,
@@ -28,6 +29,9 @@ import {
  * barre latérale. Chaque rubrique porte une teinte franche, reprise par
  * l'en-tête de la page, ses tuiles et ses tableaux.
  */
+/** Files d'attente comptées en pastille dans le menu. */
+export type CompteurConsole = "validation" | "signalements" | "catalogues";
+
 export interface ConsoleNavItem {
   label: string;
   href: string;
@@ -37,7 +41,7 @@ export interface ConsoleNavItem {
   /** Phrase courte, affichée dans la palette de commandes. */
   resume?: string;
   /** Clé du compteur « à traiter » affiché en pastille dans le menu. */
-  compteur?: "validation" | "signalements";
+  compteur?: CompteurConsole;
 }
 
 export interface ConsoleNavGroupe {
@@ -142,7 +146,22 @@ export const CONSOLE_GROUPES: ConsoleNavGroupe[] = [
         href: "/admin/centres",
         icon: School,
         teinte: "var(--c-teal)",
-        resume: "Centres et formations dispensées",
+        resume: "Fiches, formations et accès des centres",
+      },
+      {
+        label: "Catalogues",
+        href: "/admin/catalogues",
+        icon: BookOpenText,
+        teinte: "var(--c-rose)",
+        resume: "Brochures des centres à valider",
+        compteur: "catalogues",
+      },
+      {
+        label: "Visibilité des centres",
+        href: "/admin/centres/visibilite",
+        icon: Eye,
+        teinte: "var(--c-teal)",
+        resume: "Consultations et visiteurs par centre",
       },
       {
         label: "Retours",

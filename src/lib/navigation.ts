@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   MessageCircle,
   MessagesSquare,
+  School,
   Star,
   Store,
   UserCircle,
@@ -22,6 +23,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Rôle minimal requis. Absent = accessible à tout utilisateur connecté. */
   role?: Role;
+  /** Réservée aux comptes reliés à un centre de formation. */
+  centre?: boolean;
   /** Clé de compteur affiché en pastille (messagerie, notifications). */
   badge?: "messages" | "notifications";
   /** Teinte de la rubrique : menu, en-tête de page, fil d'Ariane. */
@@ -111,6 +114,15 @@ export const NAV_SECTIONS: NavSection[] = [
     // rôle ne correspond pas, puis les sections devenues vides.
     label: "Recrutement",
     items: [
+      {
+        label: "Mon centre",
+        href: "/partenaire/centre",
+        icon: School,
+        role: "PARTENAIRE",
+        centre: true,
+        teinte: "var(--c-violet)",
+        resume: "Catalogues et visibilité de votre centre",
+      },
       {
         label: "Mes offres",
         href: "/partenaire/offres",
@@ -240,10 +252,16 @@ export function navItemActif(
     .sort((a, b) => b.href.length - a.href.length)[0];
 }
 
-export function visibleSections(role: Role | undefined): NavSection[] {
+export function visibleSections(
+  role: Role | undefined,
+  gereUnCentre = false,
+): NavSection[] {
   return NAV_SECTIONS.map((section) => ({
     ...section,
-    items: section.items.filter((item) => !item.role || item.role === role),
+    items: section.items.filter(
+      (item) =>
+        (!item.role || item.role === role) && (!item.centre || gereUnCentre),
+    ),
   })).filter((section) => section.items.length > 0);
 }
 

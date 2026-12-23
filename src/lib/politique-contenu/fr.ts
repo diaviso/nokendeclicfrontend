@@ -49,6 +49,7 @@ export const ARTICLES_FR: ArticleLegal[] = [
         liste: [
           "opportunités mises en favori, opportunités aimées, alertes créées ;",
           "opportunités que vous consultez lorsque vous êtes connecté, avec la date et l'heure de chaque consultation ;",
+          "fiches de centres de formation que vous consultez, avec la date et l'heure ; si vous n'êtes pas connecté, seul un identifiant aléatoire de votre navigateur est enregistré, qui ne permet pas de savoir qui vous êtes ;",
           "retours d'expérience et commentaires que vous publiez ;",
           "messages échangés par la messagerie interne ;",
           "échanges avec l'assistant, conservés pour vous permettre de reprendre une conversation ;",
@@ -72,6 +73,7 @@ export const ARTICLES_FR: ArticleLegal[] = [
           "Vous adresser les messages liés au service : vérification d'adresse, réinitialisation de mot de passe, notifications, rappels d'échéance — nécessaire à l'exécution du service.",
           "Vous adresser des annonces de la plateforme (opportunités, événements, informations), par notification et, le cas échéant, par courrier électronique, éventuellement ciblées selon votre rôle, votre statut, votre lieu, votre sexe ou votre tranche d'âge — intérêt légitime à informer les personnes concernées par une action. Chaque courrier comporte un lien de désabonnement.",
           "Suivre la consultation des opportunités, personne par personne, pour mesurer leur portée et en rendre compte — intérêt légitime au suivi de l'action menée. Ce suivi est réservé à l'administration de Noken : il n'est pas communiqué aux structures qui publient les offres.",
+          "Mesurer la fréquentation des fiches des centres de formation — intérêt légitime au suivi de l'action menée. Chaque centre, et les partenaires financiers du projet, n'en reçoivent que des nombres (consultations, visiteurs uniques) : jamais le nom des personnes.",
           "Améliorer les recommandations qui vous sont proposées et faire fonctionner l'assistant — intérêt légitime à fournir un service utile.",
           "Produire des statistiques d'usage et de composition du public, exploitées uniquement sous forme agrégée — intérêt légitime au suivi et au compte rendu de l'action menée.",
           "Prévenir la fraude, les publications abusives et les atteintes à la sécurité — intérêt légitime à protéger les utilisateurs.",
@@ -100,7 +102,8 @@ export const ARTICLES_FR: ArticleLegal[] = [
       {
         liste: [
           "Railway — hébergement de l'application et de la base de données ;",
-          "Cloudflare R2 — stockage des fichiers déposés : photographies de profil, documents joints aux opportunités, logos des structures ;",
+          "Cloudflare R2 — stockage des fichiers déposés : photographies de profil, documents joints aux opportunités, logos des structures, catalogues des centres de formation ;",
+          "OpenStreetMap — fond de carte des centres de formation. Lorsque vous ouvrez une carte, votre navigateur demande les images à ce service, qui reçoit alors votre adresse IP ;",
           "OpenAI — traitement des requêtes adressées à l'assistant et extraction des informations d'un curriculum vitae importé. Seul le contenu nécessaire à la demande en cours est transmis ;",
           "Google — uniquement si vous choisissez de vous connecter avec un compte Google, pour vérifier votre identité auprès de ce fournisseur ;",
           "un service d'acheminement de courrier électronique, pour les messages liés au service.",
@@ -120,7 +123,7 @@ export const ARTICLES_FR: ArticleLegal[] = [
           "Messages privés et échanges avec l'assistant : conservés tant que le compte existe ; vous pouvez supprimer une conversation à tout moment.",
           "Commentaires et retours d'expérience : conservés tant qu'ils sont publiés ; vous pouvez les supprimer.",
           "Fichiers déposés : supprimés en même temps que l'élément auquel ils sont rattachés.",
-          "Historique de consultation des opportunités : 24 mois, puis effacé.",
+          "Historique de consultation des opportunités et des centres de formation : 24 mois, puis effacé.",
           "Journaux techniques : conservés pour une durée limitée, à des fins de sécurité et de diagnostic.",
           "Statistiques agrégées : conservées sans limite de durée, puisqu'elles ne permettent plus d'identifier quiconque.",
         ],
@@ -160,15 +163,16 @@ export const ARTICLES_FR: ArticleLegal[] = [
     id: "cookies",
     titre: "9. Cookies et stockage local",
     contenu: [
-      "La Plateforme ne dépose aucun cookie publicitaire ni de mesure d'audience. Elle n'utilise que ce qui est nécessaire à son fonctionnement :",
+      "La Plateforme ne dépose aucun cookie publicitaire ni de mesure d'audience par un tiers. Elle n'utilise que ce qui est nécessaire à son fonctionnement :",
       {
         liste: [
           "un cookie « NEXT_LOCALE », qui retient la langue d'affichage choisie ;",
           "dans le stockage local de votre navigateur : vos jetons de connexion, les émojis récemment utilisés, et la date à laquelle vous avez écarté la proposition d'installer l'application ;",
+          "également dans ce stockage : un identifiant aléatoire « noken.visiteur », créé lorsque vous ouvrez la fiche d'un centre de formation sans être connecté. Il sert à ne pas vous compter deux fois, et n'est transmis à aucun tiers ;",
           "un cache de pages, géré par l'application installable, qui permet de consulter hors connexion ce que vous avez déjà ouvert.",
         ],
       },
-      "Ces éléments ne servent à aucun suivi. Vider les données du site depuis votre navigateur les supprime ; vous serez alors déconnecté.",
+      "Aucun de ces éléments ne sert à vous suivre d'un site à l'autre. La position demandée par « Autour de moi » reste sur votre appareil : elle n'est ni envoyée à Noken, ni conservée. Vider les données du site depuis votre navigateur les supprime ; vous serez alors déconnecté.",
     ],
   },
   {

@@ -5,10 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { alternatesPour } from "@/i18n/metadonnees";
 import { EmptyState } from "@/components/shared/empty-state";
 import { BasculeFormation } from "@/components/offres/bascule-formation";
-import {
-  CLASSE_CARTE_CENTRE,
-  ContenuCarteCentre,
-} from "@/components/offres/carte-centre";
+import { AnnuaireCentres } from "@/components/centres/annuaire-centres";
 import { centresServerApi, type CentreFormation } from "@/lib/api/centres";
 import { cn } from "@/lib/utils";
 
@@ -115,21 +112,9 @@ export default async function CentresFormationPage(props: {
           <EmptyState icon={School} title={t("vide")} />
         </div>
       ) : (
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {affiches.map((centre) => (
-            <li key={centre.id}>
-              <Link
-                href={`/centres-formation/${centre.id}`}
-                className={CLASSE_CARTE_CENTRE}
-              >
-                <ContenuCarteCentre
-                  centre={centre}
-                  formations={t("formations", { n: centre._count?.formations ?? 0 })}
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-8">
+          <AnnuaireCentres centres={affiches} />
+        </div>
       )}
     </div>
   );

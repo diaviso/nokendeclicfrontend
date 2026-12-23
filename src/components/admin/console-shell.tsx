@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   Bell,
+  BookOpenText,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
@@ -47,6 +48,7 @@ import {
   CONSOLE_GROUPES,
   consoleActionActive,
   consoleItemActif,
+  type CompteurConsole,
   type ConsoleNavItem,
 } from "@/lib/console-nav";
 import { useAuth } from "@/hooks/use-auth";
@@ -464,7 +466,7 @@ function ContenuLateral({
   user: User;
   actif?: ConsoleNavItem;
   replie: boolean;
-  compteurs: Record<"validation" | "signalements", number>;
+  compteurs: Record<CompteurConsole, number>;
   onRecherche: () => void;
   onDeconnexion: () => void;
 }) {
@@ -688,7 +690,8 @@ function Notifications({
 }: {
   aTraiter: ReturnType<typeof useConsoleATraiter>;
 }) {
-  const { offresEnAttente, signalementsOuverts, total } = aTraiter;
+  const { offresEnAttente, signalementsOuverts, cataloguesEnAttente, total } =
+    aTraiter;
 
   return (
     <DropdownMenu>
@@ -724,7 +727,7 @@ function Notifications({
             </span>
             <p className="text-sm font-semibold">Tout est à jour</p>
             <p className="text-xs text-muted-foreground">
-              Aucune offre ni signalement en attente.
+              Rien à valider, aucun signalement ouvert.
             </p>
           </div>
         ) : (
@@ -744,6 +747,25 @@ function Notifications({
                   </span>
                   <span className="block text-xs text-muted-foreground">
                     Offre à valider · {formatRelative(offre.datePublication)}
+                  </span>
+                </span>
+              </DropdownMenuItem>
+            ))}
+            {cataloguesEnAttente.slice(0, 5).map((catalogue) => (
+              <DropdownMenuItem
+                key={`c-${catalogue.id}`}
+                className="items-start gap-3 rounded-lg p-2.5"
+                render={<Link href="/admin/catalogues" />}
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[color-mix(in_oklch,var(--c-teal)_18%,transparent)] text-[var(--c-teal)]">
+                  <BookOpenText className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">
+                    {catalogue.titre}
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    Catalogue à valider · {catalogue.centre.nom}
                   </span>
                 </span>
               </DropdownMenuItem>
@@ -859,7 +881,7 @@ function PaletteCommandes({
 }: {
   ouverte: boolean;
   onOpenChange: (ouverte: boolean) => void;
-  compteurs: Record<"validation" | "signalements", number>;
+  compteurs: Record<CompteurConsole, number>;
   onDeconnexion: () => void;
 }) {
   const router = useRouter();

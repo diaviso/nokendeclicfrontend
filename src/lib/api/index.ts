@@ -679,7 +679,8 @@ export type ExportExcel =
   | "offres"
   | "rapport"
   | "questions-assistant"
-  | "consultations";
+  | "consultations"
+  | "centres";
 
 export const exportsApi = {
   async telecharger(

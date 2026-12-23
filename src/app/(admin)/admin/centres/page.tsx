@@ -6,14 +6,11 @@ import { toast } from "sonner";
 import {
   BookOpen,
   Check,
-  Eye,
   ExternalLink,
-  Globe,
+  KeyRound,
   Link2,
   Loader2,
-  MapPin,
   Pencil,
-  Phone,
   Plus,
   School,
   Search,
@@ -22,7 +19,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { ConsoleHeader } from "@/components/admin/console-header";
 import { ConsoleTable, type ColonneConsole } from "@/components/admin/console-table";
 import {
@@ -33,13 +29,11 @@ import {
 import {
   ConsoleAction,
   ConsoleActions,
-  ConsoleChamp,
-  ConsoleChoixImage,
   ConsoleDialogue,
-  ConsoleInterrupteur,
-  ConsoleSection,
   useConfirmation,
 } from "@/components/admin/console-kit";
+import { DialogueAccesCentre } from "@/components/admin/dialogue-acces-centre";
+import { CLE_CENTRES, DialogueCentre } from "@/components/admin/dialogue-centre";
 import { EmptyState } from "@/components/shared/empty-state";
 import { cn } from "@/lib/utils";
 import {
@@ -47,12 +41,16 @@ import {
   centresApi,
   errorMessage,
   fileUrl,
-  type CentreFormationPayload,
   type CentrePourAdministration,
 } from "@/lib/api";
 
 const TEINTE = "var(--c-teal)";
-const CLE = ["admin", "centres"] as const;
+const CLE = CLE_CENTRES;
+
+/** « , 2 formations », ou rien. */
+function pluriel(n: number, mot: string) {
+  return n ? `, ${n} ${mot}${n > 1 ? "s" : ""}` : null;
+}
 
 function Logo({ url, grand }: { url?: string | null; grand?: boolean }) {
   const taille = grand ? "size-14 rounded-xl" : "size-9 rounded-lg";
@@ -72,183 +70,6 @@ function Logo({ url, grand }: { url?: string | null; grand?: boolean }) {
       alt=""
       className={`${taille} shrink-0 border bg-background object-contain p-0.5`}
     />
-  );
-}
-
-/* ------------------------------------------------------------- Fiche */
-
-interface Valeurs {
-  nom: string;
-  description: string;
-  domaines: string;
-  adresse: string;
-  ville: string;
-  region: string;
-  telephone: string;
-  emailContact: string;
-  siteWeb: string;
-  estPublie: boolean;
-}
-
-function valeursInitiales(centre: CentrePourAdministration | null): Valeurs {
-  return {
-    nom: centre?.nom ?? "",
-    description: centre?.description ?? "",
-    domaines: centre?.domaines ?? "",
-    adresse: centre?.adresse ?? "",
-    ville: centre?.ville ?? "",
-    region: centre?.region ?? "",
-    telephone: centre?.telephone ?? "",
-    emailContact: centre?.emailContact ?? "",
-    siteWeb: centre?.siteWeb ?? "",
-    estPublie: centre?.estPublie ?? true,
-  };
-}
-
-function DialogueCentre({
-  centre,
-  onFermer,
-}: {
-  centre: CentrePourAdministration | null;
-  onFermer: () => void;
-}) {
-  const queryClient = useQueryClient();
-  const [v, setV] = useState<Valeurs>(() => valeursInitiales(centre));
-  const [logo, setLogo] = useState<File | null>(null);
-
-  const changer =
-    (cle: Exclude<keyof Valeurs, "estPublie">) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setV((avant) => ({ ...avant, [cle]: e.target.value }));
-
-  const enregistrer = useMutation({
-    mutationFn: async () => {
-      // Les champs vidés partent en `undefined` : la validation du serveur
-      // refuserait une adresse de site ou un email vides.
-      const texte = (valeur: string) => valeur.trim() || undefined;
-      const payload: CentreFormationPayload = {
-        nom: v.nom.trim(),
-        description: texte(v.description),
-        domaines: texte(v.domaines),
-        adresse: texte(v.adresse),
-        ville: texte(v.ville),
-        region: texte(v.region),
-        telephone: texte(v.telephone),
-        emailContact: texte(v.emailContact),
-        siteWeb: texte(v.siteWeb),
-        estPublie: v.estPublie,
-      };
-      const enregistre = centre
-        ? await centresApi.modifier(centre.id, payload)
-        : await centresApi.creer(payload);
-      if (logo) await centresApi.logo(enregistre.id, logo);
-      return enregistre;
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: CLE });
-      toast.success(centre ? "Centre mis à jour" : "Centre créé");
-      onFermer();
-    },
-    onError: (error) =>
-      toast.error("Enregistrement impossible", { description: errorMessage(error) }),
-  });
-
-  const champ = (
-    id: Exclude<keyof Valeurs, "estPublie">,
-    libelle: string,
-    props: React.ComponentProps<typeof Input> & { large?: boolean; aide?: string } = {},
-  ) => {
-    const { large, aide, ...reste } = props;
-    return (
-      <ConsoleChamp
-        id={`centre-${id}`}
-        libelle={libelle}
-        requis={reste.required}
-        large={large}
-        aide={aide}
-      >
-        <Input id={`centre-${id}`} value={v[id]} onChange={changer(id)} {...reste} />
-      </ConsoleChamp>
-    );
-  };
-
-  const valide = v.nom.trim().length >= 2;
-
-  return (
-    <ConsoleDialogue
-      onFermer={onFermer}
-      icone={centre ? Pencil : Plus}
-      teinte={TEINTE}
-      taille="lg"
-      titre={centre ? `Modifier ${centre.nom}` : "Nouveau centre de formation"}
-      description="Le téléphone et l'email sont publiés sur la fiche du centre : un jeune doit pouvoir le joindre."
-      onSubmit={() => valide && enregistrer.mutate()}
-      pied={
-        <>
-          <Button type="button" variant="ghost" className="rounded-lg" onClick={onFermer}>
-            Annuler
-          </Button>
-          <Button type="submit" className="rounded-lg" disabled={enregistrer.isPending || !valide}>
-            {enregistrer.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Check className="size-4" />
-            )}
-            {centre ? "Enregistrer" : "Créer le centre"}
-          </Button>
-        </>
-      }
-    >
-      <ConsoleSection titre="Identité" icone={School}>
-        <ConsoleChoixImage
-          libelle="Logo du centre"
-          aide="PNG, JPG ou WebP, fond clair de préférence"
-          actuelle={centre?.logoUrl ? fileUrl(centre.logoUrl) : null}
-          fichier={logo}
-          onChange={setLogo}
-          icone={School}
-        />
-        {champ("nom", "Nom du centre", { required: true, maxLength: 160, large: true })}
-        {champ("domaines", "Domaines enseignés", {
-          placeholder: "Numérique, couture, BTP…",
-          maxLength: 300,
-          large: true,
-          aide: "Séparés par des virgules : ils servent aussi à la recherche.",
-        })}
-        <ConsoleChamp id="centre-description" libelle="Présentation" large>
-          <Textarea
-            id="centre-description"
-            rows={4}
-            value={v.description}
-            onChange={changer("description")}
-            maxLength={2000}
-            placeholder="Public visé, conditions d'admission, durée des formations…"
-          />
-        </ConsoleChamp>
-      </ConsoleSection>
-
-      <ConsoleSection titre="Localisation" icone={MapPin}>
-        {champ("adresse", "Adresse", { large: true })}
-        {champ("ville", "Ville")}
-        {champ("region", "Région")}
-      </ConsoleSection>
-
-      <ConsoleSection titre="Contact public" icone={Phone}>
-        {champ("telephone", "Téléphone", { placeholder: "+221 …" })}
-        {champ("emailContact", "Email", { type: "email" })}
-        {champ("siteWeb", "Site web", { type: "url", placeholder: "https://", large: true })}
-      </ConsoleSection>
-
-      <ConsoleSection titre="Diffusion" icone={Globe} colonnes={1}>
-        <ConsoleInterrupteur
-          icone={Eye}
-          libelle="Visible du public"
-          description="Masqué, le centre reste éditable ici mais n'apparaît plus sur le site."
-          coche={v.estPublie}
-          onChange={(estPublie) => setV((avant) => ({ ...avant, estPublie }))}
-        />
-      </ConsoleSection>
-    </ConsoleDialogue>
   );
 }
 
@@ -421,6 +242,8 @@ export default function CentresConsolePage() {
   const [edition, setEdition] = useState<{ centre: CentrePourAdministration | null } | null>(
     null,
   );
+  const [acces, setAcces] = useState<CentrePourAdministration | null>(null);
+  const [incomplets, setIncomplets] = useState(false);
   const [liaison, setLiaison] = useState<CentrePourAdministration | null>(null);
 
   const { data: centres = [], isLoading } = useQuery({
@@ -440,62 +263,60 @@ export default function CentresConsolePage() {
 
   const filtres = useMemo(() => {
     const terme = recherche.trim().toLowerCase();
-    if (!terme) return centres;
-    return centres.filter((centre) =>
-      [centre.nom, centre.ville, centre.region, centre.domaines]
-        .filter(Boolean)
-        .some((valeur) => valeur!.toLowerCase().includes(terme)),
+    return centres.filter(
+      (centre) =>
+        (!incomplets || centre.manquants.length > 0) &&
+        [centre.nom, centre.sigle, centre.ville, centre.region, centre.domaines]
+          .join(" ")
+          .toLowerCase()
+          .includes(terme),
     );
-  }, [centres, recherche]);
+  }, [centres, recherche, incomplets]);
 
   const publies = centres.filter((c) => c.estPublie).length;
-  const liens = centres.reduce((somme, c) => somme + c.formations.length, 0);
+  const aCompleter = centres.filter((c) => c.manquants.length > 0).length;
 
   const colonnes: ColonneConsole<CentrePourAdministration>[] = [
     {
       cle: "nom",
       entete: "Centre",
-      className: "w-[34%]",
+      className: "w-auto",
       cellule: (centre) => (
         <div className="flex min-w-0 items-center gap-3">
           <Logo url={centre.logoUrl} />
           <div className="min-w-0">
             <p className="truncate font-semibold">{centre.nom}</p>
             <p className="truncate text-xs text-muted-foreground">
-              {[centre.ville, centre.region].filter(Boolean).join(", ") || "—"}
+              {[centre.ville, centre.region]
+                .filter((v, i, tous) => v && tous.indexOf(v) === i)
+                .join(", ") || "—"}
+              {pluriel(centre.formations.length, "formation")}
+              {pluriel(centre.gestionnaires.length, "compte")}
             </p>
           </div>
         </div>
       ),
     },
     {
-      cle: "domaines",
-      entete: "Domaines",
-      secondaire: true,
-      cellule: (centre) => (
-        <span className="line-clamp-1 text-sm text-muted-foreground">
-          {centre.domaines || "—"}
-        </span>
-      ),
-    },
-    {
-      cle: "formations",
-      entete: "Formations",
-      align: "right",
-      cellule: (centre) => (
-        <span
-          className={cn(
-            "inline-flex min-w-7 justify-center rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums",
-            centre.formations.length ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
-          )}
-        >
-          {centre.formations.length}
-        </span>
-      ),
+      cle: "fiche",
+      entete: "Fiche",
+      className: "w-28",
+      cellule: (centre) =>
+        centre.manquants.length ? (
+          <span title={`Il manque : ${centre.manquants.join(", ")}`}>
+            <ConsolePastille
+              libelle={`${centre.totalObligatoires - centre.manquants.length}/${centre.totalObligatoires}`}
+              teinte="var(--c-amber)"
+            />
+          </span>
+        ) : (
+          <ConsolePastille libelle="Complète" teinte="var(--success)" />
+        ),
     },
     {
       cle: "etat",
       entete: "État",
+      className: "w-28",
       cellule: (centre) =>
         centre.estPublie ? (
           <ConsolePastille libelle="Publié" teinte="var(--success)" />
@@ -509,15 +330,16 @@ export default function CentresConsolePage() {
       align: "right",
       cellule: (centre) => (
         <ConsoleActions>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mr-1 h-8 rounded-lg"
+          <ConsoleAction
+            libelle="Formations du centre"
+            icone={Link2}
             onClick={() => setLiaison(centre)}
-          >
-            <Link2 className="size-3.5" />
-            Formations
-          </Button>
+          />
+          <ConsoleAction
+            libelle="Comptes du centre"
+            icone={KeyRound}
+            onClick={() => setAcces(centre)}
+          />
           {centre.estPublie ? (
             <ConsoleAction
               libelle="Voir la fiche publique"
@@ -542,7 +364,7 @@ export default function CentresConsolePage() {
                 await confirmer({
                   titre: `Supprimer « ${centre.nom} » ?`,
                   message:
-                    "Ses formations restent en ligne, simplement détachées du centre. Cette action est définitive.",
+                    "Ses formations restent en ligne, simplement détachées du centre. Ses catalogues et ses statistiques sont effacés. Cette action est définitive.",
                   confirmer: "Supprimer",
                   danger: true,
                 })
@@ -553,7 +375,7 @@ export default function CentresConsolePage() {
           />
         </ConsoleActions>
       ),
-      className: "w-[17rem]",
+      className: "w-[13rem]",
     },
   ];
 
@@ -568,7 +390,7 @@ export default function CentresConsolePage() {
           { label: "Centres", valeur: centres.length },
           { label: "Publiés", valeur: publies, teinte: "var(--success)" },
           { label: "Masqués", valeur: centres.length - publies },
-          { label: "Formations reliées", valeur: liens, teinte: TEINTE },
+          { label: "Fiches à compléter", valeur: aCompleter, teinte: "var(--c-amber)" },
         ]}
       />
 
@@ -579,6 +401,14 @@ export default function CentresConsolePage() {
           placeholder="Nom, ville, région, domaine…"
           label="Rechercher un centre de formation"
         />
+        <Button
+          variant={incomplets ? "default" : "outline"}
+          aria-pressed={incomplets}
+          className="rounded-xl"
+          onClick={() => setIncomplets((v) => !v)}
+        >
+          À compléter ({aCompleter})
+        </Button>
         <Button className="rounded-xl sm:ml-auto" onClick={() => setEdition({ centre: null })}>
           <Plus className="size-4" />
           Nouveau centre
@@ -595,7 +425,7 @@ export default function CentresConsolePage() {
           <EmptyState
             icon={recherche ? BookOpen : School}
             couleur={TEINTE}
-            title={recherche ? "Aucun centre ne correspond" : "Aucun centre de formation"}
+            title={recherche || incomplets ? "Aucun centre ne correspond" : "Aucun centre de formation"}
             description={
               recherche
                 ? "Essayez sur le nom, la ville ou un domaine."
@@ -618,6 +448,13 @@ export default function CentresConsolePage() {
           key={edition.centre?.id ?? "nouveau"}
           centre={edition.centre}
           onFermer={() => setEdition(null)}
+        />
+      ) : null}
+      {acces ? (
+        <DialogueAccesCentre
+          key={acces.id}
+          centre={acces}
+          onFermer={() => setAcces(null)}
         />
       ) : null}
       {liaison ? (

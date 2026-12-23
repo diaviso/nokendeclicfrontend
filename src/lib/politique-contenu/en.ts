@@ -45,6 +45,7 @@ export const ARTICLES_EN: ArticleLegal[] = [
         liste: [
           "opportunities saved to favourites, opportunities liked, alerts created;",
           "opportunities you view while signed in, with the date and time of each view;",
+          "training centre pages you view, with the date and time; if you are not signed in, only a random identifier of your browser is recorded, which does not reveal who you are;",
           "first-hand accounts and comments you publish;",
           "messages exchanged through the internal messaging;",
           "exchanges with the assistant, kept so that you can resume a conversation;",
@@ -66,6 +67,7 @@ export const ARTICLES_EN: ArticleLegal[] = [
           "Displaying opportunities, managing your favourites and your alerts — necessary to provide the service.",
           "Sending you platform announcements (opportunities, events, information), by notification and, where applicable, by email, possibly targeted by role, status, location, sex or age group — legitimate interest in informing the people concerned by an action. Every email includes an unsubscribe link.",
           "Tracking views of opportunities, person by person, to measure their reach and report on it — legitimate interest in monitoring the action carried out. This tracking is restricted to Noken's administration and is not shared with the organisations publishing the offers.",
+          "Measuring how often training centre pages are viewed — legitimate interest in monitoring the action carried out. Each centre, and the project's funders, receive numbers only (views, unique visitors): never anyone's name.",
           "Putting you in touch with partner organisations when you make your curriculum vitae visible — on the basis of your consent, which you may withdraw at any time (article 4).",
           "Sending you service messages: address verification, password reset, notifications, deadline reminders — necessary to provide the service.",
           "Improving the recommendations offered to you and operating the assistant — legitimate interest in providing a useful service.",
@@ -96,7 +98,8 @@ export const ARTICLES_EN: ArticleLegal[] = [
       {
         liste: [
           "Railway — hosting of the application and of the database;",
-          "Cloudflare R2 — storage of uploaded files: profile photographs, documents attached to opportunities, organisation logos;",
+          "Cloudflare R2 — storage of uploaded files: profile photographs, documents attached to opportunities, organisation logos, training centre brochures;",
+          "OpenStreetMap — background map for training centres. When you open a map, your browser requests the images from this service, which then receives your IP address;",
           "OpenAI — processing of requests sent to the assistant, and extraction of details from an imported curriculum vitae. Only the content needed for the request at hand is transmitted;",
           "Google — only if you choose to sign in with a Google account, to verify your identity with that provider;",
           "an email delivery service, for service-related messages.",
@@ -116,7 +119,7 @@ export const ARTICLES_EN: ArticleLegal[] = [
           "Private messages and exchanges with the assistant: kept for as long as the account exists; you may delete a conversation at any time.",
           "Comments and first-hand accounts: kept for as long as they remain published; you may delete them.",
           "Uploaded files: deleted at the same time as the item they are attached to.",
-          "Opportunity viewing history: 24 months, then erased.",
+          "Viewing history of opportunities and training centres: 24 months, then erased.",
           "Technical logs: kept for a limited period, for security and diagnostic purposes.",
           "Aggregate statistics: kept without time limit, since they no longer identify anyone.",
         ],
@@ -156,15 +159,16 @@ export const ARTICLES_EN: ArticleLegal[] = [
     id: "cookies",
     titre: "9. Cookies and local storage",
     contenu: [
-      "The Platform places no advertising or audience-measurement cookie. It uses only what its operation requires:",
+      "The Platform places no advertising cookie and no third-party audience-measurement cookie. It uses only what its operation requires:",
       {
         liste: [
           "a “NEXT_LOCALE” cookie, which remembers the display language you chose;",
           "in your browser's local storage: your sign-in tokens, recently used emoji, and the date on which you dismissed the prompt to install the app;",
+          "also in that storage: a random identifier, \"noken.visiteur\", created when you open a training centre page without being signed in. It prevents you from being counted twice and is not passed to any third party;",
           "a page cache, managed by the installable app, which lets you read offline what you have already opened.",
         ],
       },
-      "None of this is used for tracking. Clearing the site's data from your browser removes it; you will then be signed out.",
+      "None of this is used to follow you from one site to another. The location requested by \"Near me\" stays on your device: it is neither sent to Noken nor kept. Clearing the site's data from your browser removes it; you will then be signed out.",
     ],
   },
   {

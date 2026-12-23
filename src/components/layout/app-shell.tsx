@@ -49,6 +49,7 @@ import { LignePush } from "@/components/notifications/invite-push";
 import { ConsoleConfirmationProvider } from "@/components/admin/console-kit";
 import { useAuth } from "@/hooks/use-auth";
 import {
+  centresApi,
   fileUrl,
   messagingApi,
   notificationsApi,
@@ -98,7 +99,14 @@ function useSections(role?: Role): NavSection[] {
     enabled: Boolean(role),
   });
 
-  const sections = visibleSections(role);
+  const { data: centre } = useQuery({
+    queryKey: ["partenaire", "centre"],
+    queryFn: centresApi.monCentre,
+    staleTime: 5 * 60_000,
+    enabled: role === "PARTENAIRE",
+  });
+
+  const sections = visibleSections(role, Boolean(centre));
   if (typesPartenaires.length > 0) {
     const partenaires: NavSection = {
       label: "Partenaires",

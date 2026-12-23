@@ -22,6 +22,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   BarChart3,
+  BookOpenText,
   Briefcase,
   CalendarDays,
   CheckCircle2,
@@ -908,6 +909,21 @@ export default function AdminDashboardPage() {
                 Signalements ouverts
               </p>
             </Link>
+            {aTraiter.compteurs.catalogues ? (
+              <Link
+                href="/admin/catalogues"
+                className="group col-span-2 flex items-center gap-3 rounded-2xl p-4 text-white shadow-md transition-transform hover:-translate-y-0.5"
+                style={{ background: "var(--c-teal)" }}
+              >
+                <BookOpenText className="size-5 opacity-90" aria-hidden />
+                <span className="text-2xl font-extrabold tabular-nums">
+                  {aTraiter.compteurs.catalogues}
+                </span>
+                <span className="text-xs font-medium text-white/90">
+                  Catalogues à valider
+                </span>
+              </Link>
+            ) : null}
           </div>
 
           {aTraiter.total === 0 ? (

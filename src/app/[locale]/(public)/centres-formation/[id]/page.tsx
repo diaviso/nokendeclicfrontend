@@ -1,11 +1,24 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ArrowLeft, ExternalLink, Mail, MapPin, Phone, School } from "lucide-react";
+import {
+  ArrowLeft,
+  ExternalLink,
+  Mail,
+  MapPin,
+  Navigation,
+  Phone,
+  School,
+} from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { OffreCard } from "@/components/shared/offre-card";
 import { EmptyState } from "@/components/shared/empty-state";
+import { CarteDuCentre } from "@/components/centres/carte-du-centre";
+import { CataloguesCentre } from "@/components/centres/catalogues-centre";
+import { ContactCentre } from "@/components/centres/contact-centre";
+import { SuiviConsultation } from "@/components/centres/suivi-consultation";
+import { lienItineraire } from "@/lib/geographie";
 import { fileUrl } from "@/lib/api/client";
 import { offresServerApi } from "@/lib/api/offres";
 import { centresServerApi, type CentreFormationDetail } from "@/lib/api/centres";
@@ -16,6 +29,17 @@ export const revalidate = 300;
 /** Rendue à la première visite, puis servie depuis le cache. */
 export function generateStaticParams() {
   return [];
+}
+
+/** « Dossier, test, premier arrivé » : majuscule au premier, sigles intacts. */
+function enumerer(valeurs: string[]) {
+  return valeurs
+    .map((valeur, i) =>
+      i && /^\p{Lu}\p{Ll}/u.test(valeur)
+        ? valeur[0].toLowerCase() + valeur.slice(1)
+        : valeur,
+    )
+    .join(", ");
 }
 
 async function getCentre(id: string): Promise<CentreFormationDetail | null> {
@@ -75,8 +99,39 @@ export default async function CentreFormationPage(props: {
     (v, i, tous) => v && tous.indexOf(v) === i,
   );
 
+  const { latitude, longitude } = centre;
+  const position =
+    latitude != null && longitude != null ? { latitude, longitude } : null;
+
+  // Plusieurs présentations détaillent déjà les filières, plus finement que la
+  // fiche : les reprendre au-dessus répéterait la même information.
+  const filieresRedigees = /^\s*fili[èe]res\b/im.test(centre.description ?? "");
+
+  // Seules les lignes renseignées paraissent : une fiche incomplète reste
+  // propre, sans colonne de tirets.
+  const enBref = (
+    [
+      [t("diplomes"), enumerer(centre.diplomes)],
+      [t("duree"), centre.duree],
+      [t("niveaux"), enumerer(centre.niveauxEntree)],
+      [t("admission"), enumerer(centre.conditionsAdmission)],
+      [
+        t("sansDiplome"),
+        centre.accepteSansDiplome == null
+          ? null
+          : t(centre.accepteSansDiplome ? "acceptes" : "nonAcceptes"),
+      ],
+      [t("regimes"), enumerer(centre.regimes)],
+      [t("typesFormation"), enumerer(centre.typesFormation)],
+      [t("statut"), centre.statut],
+      [t("typeEtablissement"), centre.typeEtablissement],
+      [t("departement"), centre.departement],
+    ] as const
+  ).filter(([, valeur]) => valeur);
+
   return (
     <div className="page-publique mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <SuiviConsultation centreId={centre.id} />
       <Button
         variant="ghost"
         size="sm"
@@ -104,7 +159,7 @@ export default async function CentreFormationPage(props: {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              {t("surtitre")}
+              {centre.sigle ?? t("surtitre")}
             </p>
             <h1 className="text-balance text-2xl font-bold sm:text-3xl">{centre.nom}</h1>
             {lieu.length ? (
@@ -115,6 +170,22 @@ export default async function CentreFormationPage(props: {
             ) : null}
           </div>
           <div className="flex flex-wrap gap-2">
+            {position ? (
+              <Button
+                variant="outline"
+                className="rounded-xl"
+                render={
+                  <a
+                    href={lienItineraire(position)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                }
+              >
+                <Navigation className="size-4" />
+                {t("itineraire")}
+              </Button>
+            ) : null}
             {centre.telephone ? (
               <Button
                 variant="outline"
@@ -149,10 +220,25 @@ export default async function CentreFormationPage(props: {
             ) : null}
           </div>
         </div>
-        {centre.domaines || centre.description || centre.telephone || centre.emailContact ? (
+        {centre.filieres.length || centre.domaines || centre.description || centre.telephone || centre.emailContact ? (
           <div className="grid gap-5 border-t px-5 py-5 sm:px-8 md:grid-cols-[1fr_16rem]">
             <div>
-              {centre.domaines ? (
+              {/* De même entre les filières et les domaines, qu'elles détaillent. */}
+              {filieresRedigees ? null : centre.filieres.length ? (
+                <div className="mb-4">
+                  <h2 className="mb-2 text-sm font-semibold">{t("filieres")}</h2>
+                  <ul className="flex flex-wrap gap-1.5">
+                    {centre.filieres.map((filiere) => (
+                      <li
+                        key={filiere}
+                        className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary"
+                      >
+                        {filiere}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : centre.domaines ? (
                 <p className="mb-3 text-sm">
                   <span className="font-semibold">{t("domaines")} : </span>
                   {centre.domaines}
@@ -173,11 +259,43 @@ export default async function CentreFormationPage(props: {
                 {centre.emailContact ? (
                   <p className="break-all text-muted-foreground">{centre.emailContact}</p>
                 ) : null}
+                <ContactCentre centreId={centre.id} />
               </div>
             ) : null}
           </div>
         ) : null}
       </header>
+
+      {enBref.length ? (
+        <section className="mt-10">
+          <h2 className="mb-4 text-xl font-bold">{t("enBref")}</h2>
+          <dl className="grid gap-x-8 rounded-2xl border bg-card px-5 py-2 sm:grid-cols-2 sm:px-8">
+            {enBref.map(([libelle, valeur]) => (
+              <div key={libelle} className="border-b py-3 last:border-b-0">
+                <dt className="text-sm text-muted-foreground">{libelle}</dt>
+                <dd className="mt-0.5 font-medium">{valeur}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
+      {centre.catalogues.length ? (
+        <section className="mt-10">
+          <h2 className="mb-4 text-xl font-bold">{t("sesCatalogues")}</h2>
+          <CataloguesCentre catalogues={centre.catalogues} />
+        </section>
+      ) : null}
+
+      {position ? (
+        <section className="mt-10">
+          <h2 className="mb-4 text-xl font-bold">{t("ouSituer")}</h2>
+          <CarteDuCentre id={centre.id} nom={centre.nom} {...position} />
+          {centre.positionApproximative ? (
+            <p className="mt-2 text-sm text-muted-foreground">{t("approximative")}</p>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="mt-10">
         <div className="mb-4">

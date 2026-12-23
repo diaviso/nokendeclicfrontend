@@ -1,4 +1,4 @@
-import { MapPin, School } from "lucide-react";
+import { BookOpenText, MapPin, School } from "lucide-react";
 import { fileUrl } from "@/lib/api/client";
 import type { CentreFormation } from "@/lib/api/centres";
 
@@ -13,9 +13,15 @@ export const CLASSE_CARTE_CENTRE =
 export function ContenuCarteCentre({
   centre,
   formations,
+  catalogues,
+  distance,
 }: {
   centre: CentreFormation;
   formations: string;
+  /** Nombre de catalogues en ligne, déjà mis en mots. */
+  catalogues?: string;
+  /** Éloignement du visiteur, s'il a donné sa position. */
+  distance?: string;
 }) {
   const lieu = [centre.ville, centre.region].filter(
     (v, i, tous) => v && tous.indexOf(v) === i,
@@ -44,6 +50,9 @@ export function ContenuCarteCentre({
             <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
               <MapPin className="size-3.5 shrink-0" aria-hidden />
               {lieu.join(", ")}
+              {distance ? (
+                <span className="font-semibold text-primary">{distance}</span>
+              ) : null}
             </p>
           ) : null}
         </div>
@@ -56,7 +65,15 @@ export function ContenuCarteCentre({
           {centre.description}
         </p>
       ) : null}
-      <p className="mt-auto pt-4 text-sm font-semibold text-primary">{formations}</p>
+      <p className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-4 text-sm font-semibold text-primary">
+        {formations}
+        {catalogues ? (
+          <span className="inline-flex items-center gap-1.5">
+            <BookOpenText className="size-4" aria-hidden />
+            {catalogues}
+          </span>
+        ) : null}
+      </p>
     </>
   );
 }

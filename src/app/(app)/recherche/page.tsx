@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Loader2, School, Search, X } from "lucide-react";
@@ -15,10 +14,7 @@ import { FiltresRepliables } from "@/components/shared/filtres-repliables";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FavoriteButton } from "@/components/shared/favorite-button";
 import { BasculeFormation } from "@/components/offres/bascule-formation";
-import {
-  CLASSE_CARTE_CENTRE,
-  ContenuCarteCentre,
-} from "@/components/offres/carte-centre";
+import { AnnuaireCentres } from "@/components/centres/annuaire-centres";
 import {
   centresApi,
   favoritesApi,
@@ -638,28 +634,10 @@ function PanneauCentres() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {centres.map((centre) => (
-            <Link
-              key={centre.id}
-              href={`/centres-formation/${centre.id}`}
-              className={CLASSE_CARTE_CENTRE}
-            >
-              <ContenuCarteCentre
-                centre={centre}
-                formations={formationsEnLigne(centre._count?.formations ?? 0)}
-              />
-            </Link>
-          ))}
-        </div>
+        <AnnuaireCentres centres={centres} />
       )}
     </>
   );
-}
-
-function formationsEnLigne(n: number) {
-  if (n === 0) return "Aucune formation en ligne";
-  return `${formatNumber(n)} formation${n > 1 ? "s" : ""} en ligne`;
 }
 
 export default function RecherchePage() {
