@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { AvisEmailsEnMasse } from "@/components/admin/avis-emails-en-masse";
 import { ConsoleHeader } from "@/components/admin/console-header";
 import { ConsoleTable, type ColonneConsole } from "@/components/admin/console-table";
 import { ConsolePastille } from "@/components/admin/console-ui";
@@ -44,6 +45,7 @@ import {
   SEXE_LABELS,
   STATUT_PROFESSIONNEL_LABELS,
 } from "@/lib/enums";
+import { EMAILS_EN_MASSE_ACTIFS } from "@/lib/envoi-emails";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/format";
 import { REGION_NAMES, departementsFor } from "@/lib/senegal";
 import { cn } from "@/lib/utils";
@@ -399,7 +401,7 @@ export default function AnnoncesPage() {
               setTitre(a.titre);
               setMessage(a.message);
               setLien(a.lien ?? "");
-              setAvecEmail(a.avecEmail);
+              setAvecEmail(EMAILS_EN_MASSE_ACTIFS && a.avecEmail);
               window.scrollTo({ top: 0, behavior: "smooth" });
               toast.info("Annonce reprise dans le formulaire", {
                 description: "Vérifiez les destinataires, puis envoyez-la.",
@@ -422,7 +424,9 @@ export default function AnnoncesPage() {
           { label: "Annonces envoyées", valeur: historique.length },
           { label: "Personnes notifiées", valeur: totalPersonnes, teinte: TEINTE },
           { label: "E-mails envoyés", valeur: totalEmails },
-          { label: "E-mails restants aujourd'hui", valeur: quota, teinte: "var(--success)" },
+          ...(EMAILS_EN_MASSE_ACTIFS
+            ? [{ label: "E-mails restants aujourd'hui", valeur: quota, teinte: "var(--success)" }]
+            : []),
           ...(enCours
             ? [{ label: "Envois en cours", valeur: enCours, teinte: "var(--warning)" }]
             : []),
@@ -483,10 +487,16 @@ export default function AnnoncesPage() {
             <ConsoleInterrupteur
               icone={Mail}
               libelle="Envoyer aussi par e-mail"
-              description={`Avec un lien de désabonnement. Encore ${formatNumber(quota)} e-mail(s) possible(s) aujourd'hui.`}
+              description={
+                EMAILS_EN_MASSE_ACTIFS
+                  ? `Avec un lien de désabonnement. Encore ${formatNumber(quota)} e-mail(s) possible(s) aujourd'hui.`
+                  : "Avec un lien de désabonnement."
+              }
               coche={avecEmail}
               onChange={setAvecEmail}
+              disabled={!EMAILS_EN_MASSE_ACTIFS}
             />
+            {EMAILS_EN_MASSE_ACTIFS ? null : <AvisEmailsEnMasse />}
             {depasseQuota ? (
               <p
                 role="alert"
@@ -581,7 +591,11 @@ export default function AnnoncesPage() {
                   valeur: apercu?.appareils ?? 0,
                   libelle: "avec notifications",
                 },
-                { icone: Mail, valeur: emails, libelle: "e-mails" },
+                {
+                  icone: Mail,
+                  valeur: EMAILS_EN_MASSE_ACTIFS ? emails : 0,
+                  libelle: "e-mails",
+                },
               ].map(({ icone: Icone, valeur, libelle, fort }) => (
                 <div
                   key={libelle}

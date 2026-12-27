@@ -26,6 +26,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
+import { AvisEmailsEnMasse } from "@/components/admin/avis-emails-en-masse";
 import { ConsoleHeader } from "@/components/admin/console-header";
 import { ConsolePastille } from "@/components/admin/console-ui";
 import { ConsoleChiffre, ConsolePanneau } from "@/components/admin/console-kit";
@@ -35,6 +36,7 @@ import {
   telechargerFichier,
   type LigneImport,
 } from "@/lib/api";
+import { EMAILS_EN_MASSE_ACTIFS, MESSAGE_EMAILS_EN_MASSE } from "@/lib/envoi-emails";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -106,7 +108,7 @@ export default function ImportUtilisateursPage() {
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const [fichier, setFichier] = useState<File | null>(null);
-  const [inviter, setInviter] = useState(true);
+  const [inviter, setInviter] = useState(EMAILS_EN_MASSE_ACTIFS);
   const [informees, setInformees] = useState(false);
   const [survol, setSurvol] = useState(false);
   // Bilan du dernier import confirmé : affiché à l'étape 3, jusqu'au suivant.
@@ -148,7 +150,9 @@ export default function ImportUtilisateursPage() {
       toast.success(`${formatNumber(resultat.crees)} compte(s) créé(s)`, {
         description: inviter
           ? "Les invitations partent progressivement, dans la limite du quota du jour."
-          : "Aucune invitation envoyée : vous pourrez les lancer depuis cette page.",
+          : EMAILS_EN_MASSE_ACTIFS
+            ? "Aucune invitation envoyée : vous pourrez les lancer depuis cette page."
+            : `Aucune invitation envoyée. ${MESSAGE_EMAILS_EN_MASSE}`,
       });
     },
     onError: (erreur) =>
@@ -236,7 +240,7 @@ export default function ImportUtilisateursPage() {
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[color-mix(in_oklch,var(--c-amber)_16%,transparent)] text-[var(--c-amber)]">
             <MailCheck className="size-4.5" aria-hidden />
           </span>
-          <p className="min-w-0 flex-1">
+          <p className="min-w-48 flex-1">
             <span className="font-semibold">
               {formatNumber(bilan.enAttente)} compte(s) en attente d&apos;activation
             </span>
@@ -247,16 +251,21 @@ export default function ImportUtilisateursPage() {
                   <Loader2 className="size-3 animate-spin" aria-hidden />
                   Envoi en cours…
                 </span>
-              ) : (
+              ) : EMAILS_EN_MASSE_ACTIFS ? (
                 `Encore ${formatNumber(bilan.quotaEmails)} e-mail(s) possible(s) aujourd'hui.`
-              )}
+              ) : null}
             </span>
           </p>
           <Button
             size="sm"
             variant="outline"
             className="rounded-lg"
-            disabled={relance.isPending || bilan.envoiEnCours || bilan.quotaEmails === 0}
+            disabled={
+              !EMAILS_EN_MASSE_ACTIFS ||
+              relance.isPending ||
+              bilan.envoiEnCours ||
+              bilan.quotaEmails === 0
+            }
             onClick={() => relance.mutate()}
           >
             {relance.isPending ? (
@@ -266,6 +275,7 @@ export default function ImportUtilisateursPage() {
             )}
             Envoyer les invitations
           </Button>
+          {EMAILS_EN_MASSE_ACTIFS ? null : <AvisEmailsEnMasse className="w-full" />}
         </div>
       ) : null}
 
@@ -465,17 +475,26 @@ export default function ImportUtilisateursPage() {
             >
               <div className="space-y-4">
                 <div className="flex items-start gap-3 rounded-xl border p-3">
-                  <Switch id="import-inviter" checked={inviter} onCheckedChange={setInviter} />
+                  <Switch
+                    id="import-inviter"
+                    checked={inviter}
+                    onCheckedChange={setInviter}
+                    disabled={!EMAILS_EN_MASSE_ACTIFS}
+                  />
                   <div className="min-w-0">
                     <label htmlFor="import-inviter" className="text-sm font-medium">
                       Envoyer les invitations par e-mail
                     </label>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Encore {formatNumber(resultat.quotaEmails)} e-mail(s) possible(s) aujourd&apos;hui.
-                      {nouveaux > resultat.quotaEmails
-                        ? " Les suivantes seront à relancer depuis cette page les jours d'après."
-                        : ""}
-                    </p>
+                    {EMAILS_EN_MASSE_ACTIFS ? (
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        Encore {formatNumber(resultat.quotaEmails)} e-mail(s) possible(s) aujourd&apos;hui.
+                        {nouveaux > resultat.quotaEmails
+                          ? " Les suivantes seront à relancer depuis cette page les jours d'après."
+                          : ""}
+                      </p>
+                    ) : (
+                      <AvisEmailsEnMasse className="mt-2" />
+                    )}
                   </div>
                 </div>
                 <label className="flex items-start gap-3 rounded-xl border p-3 text-sm">
@@ -549,7 +568,9 @@ export default function ImportUtilisateursPage() {
           <p className="mt-4 text-sm text-muted-foreground">
             {termine.invitations
               ? "Les invitations partent progressivement, dans la limite du quota du jour. Le bandeau ci-dessus permet de relancer celles qui restent."
-              : "Aucune invitation envoyée : lancez-les depuis le bandeau ci-dessus quand vous le souhaitez."}
+              : EMAILS_EN_MASSE_ACTIFS
+                ? "Aucune invitation envoyée : lancez-les depuis le bandeau ci-dessus quand vous le souhaitez."
+                : `Aucune invitation envoyée. ${MESSAGE_EMAILS_EN_MASSE}`}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button className="rounded-xl" render={<Link href="/admin/utilisateurs" />}>
