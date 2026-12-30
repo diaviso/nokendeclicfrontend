@@ -13,7 +13,7 @@ import { OffresGrilleSkeleton } from "@/components/shared/offre-card-skeleton";
 import { FiltresRepliables } from "@/components/shared/filtres-repliables";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FavoriteButton } from "@/components/shared/favorite-button";
-import { BasculeFormation } from "@/components/offres/bascule-formation";
+import { PastillesTypes } from "@/components/offres/pastilles-types";
 import { AnnuaireCentres } from "@/components/centres/annuaire-centres";
 import {
   centresApi,
@@ -23,8 +23,6 @@ import {
   typesOffresApi,
 } from "@/lib/api";
 import { NIVEAU_EXPERIENCE_LABELS, SECTEUR_LABELS } from "@/lib/enums";
-import { styleType } from "@/lib/type-offre";
-import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/format";
 import type { NiveauExperience, OffresFilters, Secteur } from "@/lib/types";
 
@@ -59,9 +57,9 @@ function RechercheInner() {
   const [typePartenaire, setTypePartenaire] = useState(
     searchParams.get("typePartenaire") ?? "",
   );
-  // Dans la catégorie Formation : les offres, ou les centres de formation.
+  // Les offres, ou l'annuaire des centres de formation.
   const [vue, setVue] = useState(searchParams.get("vue") ?? "");
-  const vueCentres = typeOffre === "FORMATION" && vue === "centres";
+  const vueCentres = vue === "centres";
 
   const debouncedKeyword = useDebounced(keyword);
   const debouncedLocalisation = useDebounced(localisation);
@@ -258,77 +256,29 @@ function RechercheInner() {
           listes déroulantes. C'est le filtre le plus utilisé, et il mérite
           d'être atteignable en un geste plutôt que caché dans un menu. Sur
           téléphone, la rangée défile horizontalement au lieu de s'empiler. */}
-      {types.length ? (
-        <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+      <PastillesTypes
+        types={types}
+        typeActif={typeOffre || undefined}
+        centresActifs={vueCentres}
+        className="mb-4"
+        libelles={{
+          groupe: "Type d'opportunité",
+          tous: "Tous",
+          centres: "Centres de formation",
+        }}
+        rendre={(cible, props) => (
           <button
             type="button"
             onClick={() => {
-              setTypeOffre("");
+              setVue(cible.genre === "centres" ? "centres" : "");
+              setTypeOffre(
+                cible.genre === "type" && !cible.actif ? cible.code : "",
+              );
             }}
-            className={cn(
-              "shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-all duration-200",
-              typeOffre === ""
-                ? "border-foreground/15 bg-foreground text-background"
-                : "bg-card text-muted-foreground hover:border-foreground/25 hover:text-foreground",
-            )}
-          >
-            Tous
-          </button>
-
-          {types.map((type) => {
-            const style = styleType(type);
-            const Icone = style.icone;
-            const actif = typeOffre === type.code;
-            return (
-              <button
-                key={type.id}
-                type="button"
-                onClick={() => {
-                  setTypeOffre(actif ? "" : type.code);
-                }}
-                aria-pressed={actif}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-all duration-200",
-                  actif
-                    ? "text-white shadow-sm"
-                    : "bg-card text-muted-foreground hover:-translate-y-0.5 hover:text-foreground",
-                )}
-                style={
-                  actif
-                    ? { background: style.teinte, borderColor: style.teinte }
-                    : undefined
-                }
-              >
-                <Icone
-                  className="size-4"
-                  style={actif ? undefined : { color: style.teinte }}
-                  aria-hidden
-                />
-                {type.libelle}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
-
-      {typeOffre === "FORMATION" ? (
-        <BasculeFormation
-          actif={vueCentres ? "centres" : "offres"}
-          className="mb-4"
-          libelles={{
-            offres: "Offres de formation",
-            centres: "Centres de formation",
-            groupe: "Formation : offres ou centres",
-          }}
-          rendre={(onglet, props) => (
-            <button
-              type="button"
-              onClick={() => setVue(onglet === "centres" ? "centres" : "")}
-              {...props}
-            />
-          )}
-        />
-      ) : null}
+            {...props}
+          />
+        )}
+      />
 
       {vueCentres ? (
         <PanneauCentres />

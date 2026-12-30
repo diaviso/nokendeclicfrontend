@@ -4,9 +4,11 @@ import { School } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { alternatesPour } from "@/i18n/metadonnees";
 import { EmptyState } from "@/components/shared/empty-state";
-import { BasculeFormation } from "@/components/offres/bascule-formation";
+import { PastillesTypes } from "@/components/offres/pastilles-types";
 import { AnnuaireCentres } from "@/components/centres/annuaire-centres";
 import { centresServerApi, type CentreFormation } from "@/lib/api/centres";
+import { typesOffresServerApi } from "@/lib/api/types-offres";
+import type { TypeOffreDef } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const revalidate = 300;
@@ -33,12 +35,13 @@ export default async function CentresFormationPage(props: {
   const { region } = await props.searchParams;
   const t = await getTranslations("centres");
 
-  let centres: CentreFormation[] = [];
-  try {
-    centres = await centresServerApi.lister();
-  } catch {
-    // Liste indisponible : la page reste lisible, simplement vide.
-  }
+  const to = await getTranslations("offres");
+
+  // Liste indisponible : la page reste lisible, simplement vide.
+  const [centres, types] = await Promise.all([
+    centresServerApi.lister().catch((): CentreFormation[] => []),
+    typesOffresServerApi.list().catch((): TypeOffreDef[] => []),
+  ]);
 
   // Les régions proposées sont celles où un centre existe : un filtre qui ne
   // mène nulle part n'aide personne.
@@ -54,16 +57,23 @@ export default async function CentresFormationPage(props: {
 
   return (
     <div className="page-publique mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <BasculeFormation
-        actif="centres"
+      <PastillesTypes
+        types={types}
+        centresActifs
         libelles={{
-          offres: t("ongletOffres"),
+          groupe: to("typeOpportunite"),
+          tous: to("tous"),
           centres: t("ongletCentres"),
-          groupe: t("bascule"),
         }}
-        rendre={(onglet, props) => (
+        rendre={(cible, props) => (
           <Link
-            href={onglet === "offres" ? "/offres?typeOffre=FORMATION" : "/centres-formation"}
+            href={
+              cible.genre === "centres"
+                ? "/centres-formation"
+                : cible.genre === "type"
+                  ? `/offres?typeOffre=${encodeURIComponent(cible.code)}`
+                  : "/offres"
+            }
             {...props}
           />
         )}

@@ -9,9 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { OffreCard } from "@/components/shared/offre-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FiltresRepliables } from "@/components/shared/filtres-repliables";
-import { BasculeFormation } from "@/components/offres/bascule-formation";
-import { styleType } from "@/lib/type-offre";
-import { cn } from "@/lib/utils";
+import { PastillesTypes } from "@/components/offres/pastilles-types";
 import { offresServerApi } from "@/lib/api/offres";
 import { typesOffresServerApi } from "@/lib/api/types-offres";
 import {
@@ -168,25 +166,6 @@ export default async function OffresPage(props: {
 
   return (
     <div className="page-publique mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      {/* Dans la catégorie Formation, deux portes : les offres, ou les
-          centres où se former. */}
-      {typeDemande?.code === "FORMATION" ? (
-        <BasculeFormation
-          actif="offres"
-          className="mb-6"
-          libelles={{
-            offres: tc("ongletOffres"),
-            centres: tc("ongletCentres"),
-            groupe: tc("bascule"),
-          }}
-          rendre={(onglet, props) => (
-            <Link
-              href={onglet === "offres" ? "/offres?typeOffre=FORMATION" : "/centres-formation"}
-              {...props}
-            />
-          )}
-        />
-      ) : null}
       <header className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">{t("titre")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -197,52 +176,32 @@ export default async function OffresPage(props: {
       {/* Types en pastilles, à un geste : c'est le filtre le plus utilisé. Sur
           téléphone, la rangée défile horizontalement au lieu de s'empiler
           sur trois lignes. */}
-      {types.length ? (
-        <nav
-          aria-label={t("typeOpportunite")}
-          className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-        >
+      <PastillesTypes
+        types={types}
+        typeActif={typeDemande?.code}
+        className="mb-3"
+        libelles={{
+          groupe: t("typeOpportunite"),
+          tous: t("tous"),
+          centres: tc("ongletCentres"),
+        }}
+        rendre={(cible, props) => (
           <Link
-            href={urlWith({ typeOffre: undefined, page: undefined })}
-            aria-current={typeDemande ? undefined : "page"}
-            className={cn(
-              "inline-flex shrink-0 items-center rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
-              typeDemande
-                ? "bg-card text-muted-foreground hover:text-foreground"
-                : "border-foreground/15 bg-foreground text-background",
-            )}
-          >
-            {t("tous")}
-          </Link>
-          {types.map((type) => {
-            const style = styleType(type);
-            const Icone = style.icone;
-            const actif = typeDemande?.code === type.code;
-            return (
-              <Link
-                key={type.id}
-                href={urlWith({
-                  typeOffre: actif ? undefined : type.code,
-                  page: undefined,
-                })}
-                aria-current={actif ? "page" : undefined}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
-                  actif ? "text-white shadow-sm" : "bg-card text-muted-foreground hover:text-foreground",
-                )}
-                style={actif ? { background: style.teinte, borderColor: style.teinte } : undefined}
-              >
-                <Icone
-                  className="size-4"
-                  style={actif ? undefined : { color: style.teinte }}
-                  aria-hidden
-                />
-                {type.libelle}
-              </Link>
-            );
-          })}
-        </nav>
-      ) : null}
+            href={
+              cible.genre === "centres"
+                ? "/centres-formation"
+                : urlWith({
+                    typeOffre:
+                      cible.genre === "type" && !cible.actif
+                        ? cible.code
+                        : undefined,
+                    page: undefined,
+                  })
+            }
+            {...props}
+          />
+        )}
+      />
 
       {/* Formulaire GET : fonctionne sans JavaScript, indexable, et les filtres
           restent dans l'URL — partageables et mis en cache par Next. */}

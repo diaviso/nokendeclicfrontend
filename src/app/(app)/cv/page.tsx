@@ -527,7 +527,7 @@ export default function CVPage() {
             />
             <Button
               variant="outline"
-              className="rounded-xl"
+              className="rounded-xl max-sm:grow"
               render={<Link href="/cv/exporter" />}
             >
               <Download className="size-4" />
@@ -535,7 +535,7 @@ export default function CVPage() {
             </Button>
             <Button
               variant="outline"
-              className="rounded-xl"
+              className="rounded-xl max-sm:grow"
               disabled={importing}
               onClick={() => fileInput.current?.click()}
             >
@@ -547,7 +547,7 @@ export default function CVPage() {
               Importer un CV
             </Button>
             <Button
-              className="shine relative overflow-hidden rounded-xl"
+              className="shine relative w-full overflow-hidden rounded-xl max-sm:order-first sm:w-auto"
               disabled={correct.isPending}
               onClick={() => correct.mutate()}
             >
